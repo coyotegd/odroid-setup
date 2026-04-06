@@ -1,0 +1,44 @@
+# Odroid #2 — Media Server
+# Services: Jellyfin, Beszel agent, Portainer
+# Deploy: place this file + .env in ~/  then run: docker compose up -d
+
+services:
+  jellyfin:
+    container_name: jellyfin
+    image: jellyfin/jellyfin:latest
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    ports:
+      - "8096:8096"
+    volumes:
+      - /mnt/docker/appdata/jellyfin/config:/config
+      - /mnt/docker/appdata/jellyfin/cache:/cache
+      # NAS media via NFS — mount must exist before starting (see setup script)
+      - /mnt/nas_media/movies:/media/movies:ro
+      - /mnt/nas_media/tv:/media/tv:ro
+      - /mnt/nas_media/music:/media/music:ro
+
+  beszel-agent:
+    container_name: beszel-agent
+    image: henrygd/beszel-agent:latest
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      PORT: 45876
+      KEY: "${BESZEL_KEY_ODROID2}"
+
+  portainer:
+    container_name: portainer
+    image: portainer/portainer-ce:latest
+    restart: unless-stopped
+    ports:
+      - "9443:9443"
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/docker/appdata/portainer/data:/data

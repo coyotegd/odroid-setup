@@ -1,0 +1,75 @@
+# Odroid #1 — Network Core
+# Services: AdGuard Home, Grist, Vaultwarden, Beszel (hub+agent), Portainer
+# Deploy: place this file + .env in ~/  then run: docker compose up -d
+
+services:
+  adguardhome:
+    container_name: adguardhome
+    image: adguard/adguardhome:latest
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"       # DNS
+      - "53:53/udp"       # DNS
+      - "${ADGUARD_WEB_PORT:-8053}:80/tcp"  # Admin panel
+    volumes:
+      - /mnt/docker/appdata/adguard/work:/opt/adguardhome/work
+      - /mnt/docker/appdata/adguard/conf:/opt/adguardhome/conf
+
+  grist:
+    container_name: grist
+    image: gristlabs/grist:latest
+    restart: unless-stopped
+    ports:
+      - "8484:8484"
+    environment:
+      - APP_HOME_URL=http://${ODROID1_IP}:8484
+      - TZ=${TZ}
+    volumes:
+      - /mnt/docker/appdata/grist/persist:/persist
+
+  vaultwarden:
+    container_name: vaultwarden
+    image: vaultwarden/server:latest
+    restart: unless-stopped
+    ports:
+      - "8001:80"
+    environment:
+      - ADMIN_TOKEN=${VW_ADMIN_TOKEN}
+      - SIGNUPS_ALLOWED=${VW_SIGNUPS_ALLOWED:-true}
+      - DOMAIN=${VW_DOMAIN}
+      - ROCKET_TLS={certs="/ssl/cert.pem",key="/ssl/key.pem"}
+      - TZ=${TZ}
+    volumes:
+      - /mnt/docker/appdata/vaultwarden/data:/data
+      - /mnt/docker/appdata/vaultwarden/ssl:/ssl:ro
+
+  beszel:
+    container_name: beszel
+    image: henrygd/beszel:latest
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      - /mnt/docker/appdata/beszel/data:/beszel_data
+
+  beszel-agent:
+    container_name: beszel-agent
+    image: henrygd/beszel-agent:latest
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      PORT: 45876
+      KEY: "${BESZEL_KEY_ODROID1}"
+
+  portainer:
+    container_name: portainer
+    image: portainer/portainer-ce:latest
+    restart: unless-stopped
+    ports:
+      - "9443:9443"
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/docker/appdata/portainer/data:/data

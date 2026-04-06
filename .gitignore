@@ -1,0 +1,8 @@
+# Actual environment files (contain secrets)
+.env
+
+# Docker appdata (runtime state, not config)
+appdata/
+
+# Logs
+*.log
